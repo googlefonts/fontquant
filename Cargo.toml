@@ -3,7 +3,7 @@ resolver = "3"
 members = ["fontquant-lib", "fontquant-cli", "fontquant-py", "fontquant-web"]
 
 [workspace.package]
-version = "0.1.4"
+version = "0.1.5"
 edition = "2024"
 license-file = "LICENSE"
 repository = "https://github.com/googlefonts/fontquant"
@@ -19,4 +19,3 @@ read-fonts = "0.43.0"
 skrifa = "0.46.0"
 thiserror = "2.0.12"
 unicode-script = "0.5.7"
-write-fonts = "0.52.0"

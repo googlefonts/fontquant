@@ -67,7 +67,9 @@ impl From<Contours> for BezGlyph {
         BezGlyph(
             contours
                 .contours()
-                .map(|c| c.path.clone())
+                // linesweeper >= 0.4 outputs kurbo (CCW in y-up) winding;
+                // reverse to preserve CW-outer (TrueType) winding expected by quantifiers.
+                .map(|c| c.path.reverse_subpaths())
                 .collect::<Vec<_>>(),
         )
     }
@@ -223,4 +225,56 @@ pub(crate) fn skpath_to_bezglyph(path: skia_safe::Path) -> BezGlyph {
         }
     }
     newglyph
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn remove_overlaps_outputs_cw_outer_and_ccw_inner_winding() -> Result<(), FontquantError> {
+        let rect_path = |x0: f64, y0: f64, x1: f64, y1: f64, cw_y_up: bool| {
+            let mut path = BezPath::new();
+            path.move_to((x0, y0));
+            if cw_y_up {
+                path.line_to((x0, y1));
+                path.line_to((x1, y1));
+                path.line_to((x1, y0));
+            } else {
+                path.line_to((x1, y0));
+                path.line_to((x1, y1));
+                path.line_to((x0, y1));
+            }
+            path.close_path();
+            path
+        };
+
+        // In y-up font coordinates, kurbo::Shape::area() is negative for CW
+        // (TrueType outer) and positive for CCW (TrueType counter/hole).
+        for input_outer_cw in [true, false] {
+            let outer = rect_path(0.0, 0.0, 100.0, 100.0, input_outer_cw);
+            let inner = rect_path(25.0, 25.0, 75.0, 75.0, !input_outer_cw);
+            let glyph = BezGlyph(vec![outer, inner]);
+
+            let result = glyph.remove_overlaps()?;
+            assert_eq!(result.0.len(), 2);
+
+            let mut areas: Vec<f64> = result.iter().map(|p| p.area()).collect();
+            areas.sort_by(|a, b| a.total_cmp(b));
+
+            // Larger-magnitude contour is the outer square (CW in y-up => negative area).
+            assert!(
+                (areas[0] - (-10_000.0)).abs() < 1e-3,
+                "expected CW outer contour with area -10000, got {}",
+                areas[0]
+            );
+            // Smaller-magnitude contour is the inner counter (CCW in y-up => positive area).
+            assert!(
+                (areas[1] - 2_500.0).abs() < 1e-3,
+                "expected CCW inner contour with area +2500, got {}",
+                areas[1]
+            );
+        }
+        Ok(())
+    }
 }
