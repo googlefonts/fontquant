@@ -18,19 +18,7 @@ classifiers = [
 ]
 dynamic = ["version"]
 
-dependencies = [
-    "fontTools",
-    "vharfbuzz>=0.3.0,<0.4.0",
-    "uharfbuzz",
-    "booleanOperations",
-    "fontParts",
-    "pandas",
-    "numpy",
-    "matplotlib",
-    "seaborn",
-    "beziers",
-    "kurbopy",
-]
+dependencies = [ ]
 [tool.maturin]
 features = ["pyo3/extension-module"]
 module-name = "fontquant._fontquant"
