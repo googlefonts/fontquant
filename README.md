@@ -116,6 +116,12 @@ default_numerals = results["numerals"]["default_numerals"]["value"]
 print(default_numerals)
 >>> proportional_lining
 
+# Measure a variable font at a given location: a dict of axis tag -> user coordinate.
+# Axes that are omitted stay at their default position.
+results = quantify("variable.ttf", location={"wght": 900})
+print(results["appearance"]["weight"]["value"])
+>>> 0.44458912407972195
+
 # For variable-aware metrics (see documentation), you may define instance locations
 # either manually (see below), or as "stat" (all combinations of `STAT` table definitions,
 # may be a looong list), or "fvar", or "all" (both `STAT` and `fvar` combined):

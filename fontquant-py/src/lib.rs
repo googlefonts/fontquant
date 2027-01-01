@@ -1,10 +1,28 @@
 #![deny(clippy::unwrap_used, clippy::expect_used)]
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 
-use pyo3::{IntoPyObjectExt, exceptions::PyRuntimeError, prelude::*};
+use pyo3::{
+    IntoPyObjectExt,
+    exceptions::{PyRuntimeError, PyValueError},
+    prelude::*,
+};
 use read_fonts::FontRef;
+use skrifa::{Tag, setting::VariationSetting};
 
 use fontquant_lib::{MetricValue, Results};
+
+fn parse_location(location: Option<HashMap<String, f64>>) -> Result<Vec<VariationSetting>, PyErr> {
+    location
+        .unwrap_or_default()
+        .into_iter()
+        .map(|(tag, value)| {
+            let tag = tag.parse::<Tag>().map_err(|e| {
+                PyErr::new::<PyValueError, _>(format!("Invalid variation axis tag {tag:?}: {e}"))
+            })?;
+            Ok(VariationSetting::new(tag, value as f32))
+        })
+        .collect()
+}
 
 fn pythonize_metric_value(metric_value: &MetricValue, py: Python<'_>) -> Result<Py<PyAny>, PyErr> {
     match metric_value {
@@ -44,12 +62,18 @@ fn get_parametric<'a>(py: Python<'a>, font_file: &str) -> Result<Bound<'a, PyAny
 }
 
 #[pyfunction]
-fn run<'a>(py: Python<'a>, font_file: &str) -> Result<Bound<'a, PyAny>, PyErr> {
+#[pyo3(signature = (font_file, location=None))]
+fn run<'a>(
+    py: Python<'a>,
+    font_file: &str,
+    location: Option<HashMap<String, f64>>,
+) -> Result<Bound<'a, PyAny>, PyErr> {
+    let location = parse_location(location)?;
     let font_file = std::fs::read(font_file)
         .map_err(|e| PyErr::new::<PyRuntimeError, _>(format!("Failed to read font file: {e}")))?;
     let font_file = FontRef::new(&font_file)
         .map_err(|e| PyErr::new::<PyRuntimeError, _>(format!("Failed to parse font file: {e}")))?;
-    let results = fontquant_lib::run(&font_file, &[], &[])
+    let results = fontquant_lib::run(&font_file, &location, &[])
         .map_err(|e| PyErr::new::<PyRuntimeError, _>(format!("{e}")))?;
     pythonize_results(results, py)
 }

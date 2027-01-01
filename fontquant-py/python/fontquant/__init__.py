@@ -313,14 +313,23 @@ def order_dict(dictionary):
     return {k: order_dict(v) if isinstance(v, dict) else v for k, v in sorted(dictionary.items())}
 
 
-def quantify(font_path, includes=None, excludes=None, locations=None, debug=False, show=False, primary_script=None):
+def quantify(
+    font_path,
+    includes=None,
+    excludes=None,
+    locations=None,
+    debug=False,
+    show=False,
+    primary_script=None,
+    location=None,
+):
     base = Base(locations)
     base.debug = debug
     base.show = show
     base.primary_script = primary_script
     value = base.value(includes, excludes)
     # Fill in from Rust
-    rust_values = {k: {"value": v} for k, v in rust_run(font_path).items()}
+    rust_values = {k: {"value": v} for k, v in rust_run(font_path, location=location).items()}
     # Split a/b/c to multilevel hash and merge
     for path, data in rust_values.items():
         keys = path.split("/")

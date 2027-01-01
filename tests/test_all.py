@@ -273,6 +273,28 @@ def test_features():
     }
 
 
+def test_variable_location():
+    font_path = get_font_path("RedRose[wght].ttf")
+    default_weight = quantify(font_path)["appearance"]["weight"]["value"]
+    light_weight = quantify(font_path, location={"wght": 300})["appearance"]["weight"]["value"]
+    bold_weight = quantify(font_path, location={"wght": 700})["appearance"]["weight"]["value"]
+
+    # The font's default location is wght=400
+    assert quantify(font_path, location={"wght": 400})["appearance"]["weight"]["value"] == pytest.approx(
+        default_weight
+    )
+    assert light_weight < default_weight < bold_weight
+
+    # Locations can contain several axes
+    opensans = get_font_path("OpenSans-VariableFont_wdth,wght.ttf")
+    narrow = quantify(opensans, location={"wght": 400, "wdth": 75})["appearance"]["width"]["value"]
+    wide = quantify(opensans, location={"wght": 400, "wdth": 100})["appearance"]["width"]["value"]
+    assert narrow < wide
+
+    with pytest.raises(ValueError):
+        quantify(font_path, location={"toolong": 400})
+
+
 def test_variable():
     font = "Foldit-VariableFont_wght.ttf"
     assert (
