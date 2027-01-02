@@ -81,12 +81,12 @@ use std::collections::HashSet;
 use kurbo::{BezPath, ParamCurve as _, PathSeg, Point, Vec2};
 use read_fonts::TableProvider as _;
 
-use crate::{error::FontquantError, monkeypatching::MakeBezGlyphs as _, quantifier, MetricValue};
+use crate::{MetricValue, error::FontquantError, monkeypatching::MakeBezGlyphs as _, quantifier};
 
 use super::outline::{
-    cap_step, cap_width, chain_path, corner_turn, deslant_shear, flatten, is_ink, run_length,
-    samples, signed_angle_difference, slant_of, slices_between, unit_tangent, unslant,
-    vertical_runs, Run, Sample,
+    Run, Sample, cap_step, cap_width, chain_path, corner_turn, deslant_shear, flatten, is_ink,
+    run_length, samples, signed_angle_difference, slant_of, slices_between, unit_tangent, unslant,
+    vertical_runs,
 };
 
 pub use super::outline::SegmentSlice;
@@ -673,11 +673,7 @@ fn cap_metrics(terminal: &StemTerminal) -> Option<(f64, f64, f64)> {
             let outgoing = points[i + 1] - points[i];
             let length = (incoming.hypot() + outgoing.hypot()) / 2.0;
             let turn = signed_angle_difference(incoming.atan2(), outgoing.atan2()).abs();
-            if length > 0.0 {
-                turn / length
-            } else {
-                0.0
-            }
+            if length > 0.0 { turn / length } else { 0.0 }
         })
         .collect::<Vec<_>>();
     let mut straight = 0.0;
@@ -917,9 +913,11 @@ mod tests {
         let glyph = Rect::new(0.0, 0.0, 100.0, 1000.0).to_path(0.01);
         let terminals = find(&[glyph], 0.0, 1000.0);
         assert_eq!(terminals.len(), 2);
-        assert!(shapes(&terminals)
-            .iter()
-            .all(|shape| *shape == Some(TerminalShape::Blunted)));
+        assert!(
+            shapes(&terminals)
+                .iter()
+                .all(|shape| *shape == Some(TerminalShape::Blunted))
+        );
     }
 
     #[test]
@@ -935,9 +933,11 @@ mod tests {
         let glyph = RoundedRect::new(0.0, 0.0, 100.0, 1000.0, 50.0).to_path(0.01);
         let terminals = find(&[glyph], 0.0, 1000.0);
         assert_eq!(terminals.len(), 2);
-        assert!(shapes(&terminals)
-            .iter()
-            .all(|shape| *shape == Some(TerminalShape::Rounded)));
+        assert!(
+            shapes(&terminals)
+                .iter()
+                .all(|shape| *shape == Some(TerminalShape::Rounded))
+        );
     }
 
     #[test]
@@ -945,9 +945,11 @@ mod tests {
         let glyph = RoundedRect::new(0.0, 0.0, 100.0, 1000.0, 20.0).to_path(0.01);
         let terminals = find(&[glyph], 0.0, 1000.0);
         assert_eq!(terminals.len(), 2);
-        assert!(shapes(&terminals)
-            .iter()
-            .all(|shape| *shape == Some(TerminalShape::Soft)));
+        assert!(
+            shapes(&terminals)
+                .iter()
+                .all(|shape| *shape == Some(TerminalShape::Soft))
+        );
     }
 
     #[test]
